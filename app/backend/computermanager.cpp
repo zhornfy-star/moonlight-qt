@@ -562,10 +562,32 @@ void ComputerManager::renameHost(NvComputer* computer, QString name)
     handleComputerStateChanged(computer);
 }
 
+void ComputerManager::setCustomWolAddress(NvComputer* computer, QString address)
+{
+    {
+        QWriteLocker lock(&computer->lock);
+
+        computer->customWolAddress = address.trimmed();
+    }
+
+    clientSideAttributeUpdated(computer);
+}
+
 void ComputerManager::clientSideAttributeUpdated(NvComputer* computer)
 {
     // Notify the UI of the state change
     handleComputerStateChanged(computer);
+}
+
+void ComputerManager::setCustomWolAddress(NvComputer* computer, QString address)
+{
+    {
+        QWriteLocker lock(&computer->lock);
+
+        computer->customWolAddress = address.trimmed();
+    }
+
+    clientSideAttributeUpdated(computer);
 }
 
 void ComputerManager::handleAboutToQuit()

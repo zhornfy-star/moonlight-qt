@@ -242,6 +242,8 @@ public:
 
     void renameHost(NvComputer* computer, QString name);
 
+    void setCustomWolAddress(NvComputer* computer, QString address);
+
     void clientSideAttributeUpdated(NvComputer* computer);
 
 signals:

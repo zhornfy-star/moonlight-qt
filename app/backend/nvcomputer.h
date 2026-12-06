@@ -126,6 +126,7 @@ public:
     NvAddress remoteAddress;
     NvAddress ipv6Address;
     NvAddress manualAddress;
+    QString customWolAddress;
     QByteArray macAddress;
     QString name;
     bool hasCustomName;

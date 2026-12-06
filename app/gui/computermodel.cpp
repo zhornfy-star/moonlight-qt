@@ -54,6 +54,8 @@ QVariant ComputerModel::data(const QModelIndex& index, int role) const
         return static_cast<int>(computer->physicalDisplayMode);
     case SupportsPhysicalDisplayModeRole:
         return computer->supportsPhysicalDisplayMode;
+    case CustomWolAddressRole:
+        return computer->customWolAddress;
     case DetailsRole: {
         QString state, pairState;
 
@@ -93,6 +95,7 @@ QVariant ComputerModel::data(const QModelIndex& index, int role) const
                tr("Remote Address: %1").arg(computer->remoteAddress.toString()) + '\n' +
                tr("IPv6 Address: %1").arg(computer->ipv6Address.toString()) + '\n' +
                tr("Manual Address: %1").arg(computer->manualAddress.toString()) + '\n' +
+               tr("Custom WoL Address: %1").arg(computer->customWolAddress.isEmpty() ? tr("None") : computer->customWolAddress) + '\n' +
                tr("MAC Address: %1").arg(computer->macAddress.isEmpty() ? tr("Unknown") : QString(computer->macAddress.toHex(':'))) + '\n' +
                tr("Pair State: %1").arg(pairState) + '\n' +
                tr("Running Game ID: %1").arg(computer->state == NvComputer::CS_ONLINE ? QString::number(computer->currentGameId) : tr("Unknown")) + '\n' +
@@ -129,6 +132,7 @@ QHash<int, QByteArray> ComputerModel::roleNames() const
     names[HostUuidRole] = "hostUuid";
     names[PhysicalDisplayModeRole] = "physicalDisplayMode";
     names[SupportsPhysicalDisplayModeRole] = "supportsPhysicalDisplayMode";
+    names[CustomWolAddressRole] = "customWolAddress";
 
     return names;
 }
@@ -270,6 +274,13 @@ void ComputerModel::renameComputer(int computerIndex, QString name)
     Q_ASSERT(computerIndex < m_Computers.count());
 
     m_ComputerManager->renameHost(m_Computers[computerIndex], name);
+}
+
+void ComputerModel::setCustomWolAddress(int computerIndex, QString address)
+{
+    Q_ASSERT(computerIndex < m_Computers.count());
+
+    m_ComputerManager->setCustomWolAddress(m_Computers[computerIndex], address);
 }
 
 bool ComputerModel::setPhysicalDisplayMode(const QString& hostUuid, int value)

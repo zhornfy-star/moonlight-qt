@@ -16,6 +16,7 @@
 #define SER_REMOTEPORT "remoteport"
 #define SER_MANUALADDR "manualaddress"
 #define SER_MANUALPORT "manualport"
+#define SER_CUSTOMWOLADDR "customwoladdress"
 #define SER_IPV6ADDR "ipv6address"
 #define SER_IPV6PORT "ipv6port"
 #define SER_APPLIST "apps"
@@ -40,6 +41,7 @@ NvComputer::NvComputer(QSettings& settings)
                                   settings.value(SER_IPV6PORT, QVariant(DEFAULT_HTTP_PORT)).toUInt());
     this->manualAddress = NvAddress(settings.value(SER_MANUALADDR).toString(),
                                     settings.value(SER_MANUALPORT, QVariant(DEFAULT_HTTP_PORT)).toUInt());
+    this->customWolAddress = settings.value(SER_CUSTOMWOLADDR).toString();
     this->serverCert = QSslCertificate(settings.value(SER_SRVCERT).toByteArray());
     this->isNvidiaServerSoftware = settings.value(SER_NVIDIASOFTWARE).toBool();
 
@@ -94,6 +96,7 @@ void NvComputer::serialize(QSettings& settings, bool serializeApps) const
     settings.setValue(SER_IPV6PORT, ipv6Address.port());
     settings.setValue(SER_MANUALADDR, manualAddress.address());
     settings.setValue(SER_MANUALPORT, manualAddress.port());
+    settings.setValue(SER_CUSTOMWOLADDR, customWolAddress);
     settings.setValue(SER_SRVCERT, serverCert.toPem());
     settings.setValue(SER_NVIDIASOFTWARE, isNvidiaServerSoftware);
 
@@ -115,7 +118,9 @@ bool NvComputer::isEqualSerialized(const NvComputer &that) const
            this->physicalDisplayMode == that.physicalDisplayMode && this->uuid == that.uuid &&
            this->macAddress == that.macAddress && this->localAddress == that.localAddress &&
            this->remoteAddress == that.remoteAddress && this->ipv6Address == that.ipv6Address &&
-           this->manualAddress == that.manualAddress && this->serverCert == that.serverCert &&
+           this->manualAddress == that.manualAddress &&
+           this->customWolAddress == that.customWolAddress &&
+           this->serverCert == that.serverCert &&
            this->isNvidiaServerSoftware == that.isNvidiaServerSoftware &&
            this->appList == that.appList;
 }
@@ -220,6 +225,7 @@ NvComputer::NvComputer(NvHTTP& http, QString serverInfo)
 bool NvComputer::wake() const
 {
     QByteArray wolPayload;
+    QString customWolCopy;
 
     {
         QReadLocker readLocker(&lock);
@@ -233,6 +239,8 @@ bool NvComputer::wake() const
             qWarning() << name << "has no MAC address stored";
             return false;
         }
+
+        customWolCopy = customWolAddress.trimmed();
 
         // Create the WoL payload
         wolPayload.append(QByteArray::fromHex("FFFFFFFFFFFF"));
@@ -295,6 +303,58 @@ bool NvComputer::wake() const
 
     // Try all unique address strings or host names
     bool success = false;
+
+    if (!customWolCopy.isEmpty()) {
+        QString wolHost = customWolCopy;
+        QList<quint16> wolPorts;
+        if (wolHost.startsWith('[') && wolHost.contains("]:")) {
+            int closeIdx = wolHost.indexOf("]:");
+            bool ok = false;
+            quint16 p = wolHost.mid(closeIdx + 2).toUShort(&ok);
+            if (ok && p > 0) {
+                wolPorts.append(p);
+                wolHost = wolHost.mid(1, closeIdx - 1);
+            }
+        }
+        else if (wolHost.count(':') == 1) {
+            int colonIdx = wolHost.indexOf(':');
+            bool ok = false;
+            quint16 p = wolHost.mid(colonIdx + 1).toUShort(&ok);
+            if (ok && p > 0) {
+                wolPorts.append(p);
+                wolHost = wolHost.left(colonIdx);
+            }
+        }
+        if (wolPorts.isEmpty()) {
+            wolPorts << 9 << 9009;
+        }
+
+        QList<QHostAddress> customAddresses;
+        QHostAddress literalWolAddr;
+        if (literalWolAddr.setAddress(wolHost)) {
+            customAddresses.append(literalWolAddr);
+        }
+        else {
+            QHostInfo hostInfo = QHostInfo::fromName(wolHost);
+            if (hostInfo.error() == QHostInfo::NoError) {
+                customAddresses.append(hostInfo.addresses());
+            }
+            else {
+                qWarning() << "Error resolving custom WoL host" << wolHost << ":" << hostInfo.errorString();
+            }
+        }
+
+        for (const QHostAddress& addr : customAddresses) {
+            QUdpSocket sock;
+            for (quint16 port : wolPorts) {
+                if (sock.writeDatagram(wolPayload, addr, port) == wolPayload.size()) {
+                    qInfo().nospace().noquote() << "Sent custom WoL packet to " << name << " via " << addr.toString() << ":" << port;
+                    success = true;
+                }
+            }
+        }
+    }
+
     for (auto i = addressMap.constBegin(); i != addressMap.constEnd(); i++) {
         QHostAddress literalAddress;
         QList<QHostAddress> addressList;

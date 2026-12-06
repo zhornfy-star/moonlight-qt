@@ -20,7 +20,8 @@ class ComputerModel : public QAbstractListModel
         DetailsRole,
         HostUuidRole,
         PhysicalDisplayModeRole,
-        SupportsPhysicalDisplayModeRole
+        SupportsPhysicalDisplayModeRole,
+        CustomWolAddressRole
     };
 
 public:
@@ -46,6 +47,8 @@ public:
     Q_INVOKABLE void wakeComputer(int computerIndex);
 
     Q_INVOKABLE void renameComputer(int computerIndex, QString name);
+
+    Q_INVOKABLE void setCustomWolAddress(int computerIndex, QString address);
 
     Q_INVOKABLE bool setPhysicalDisplayMode(const QString& hostUuid, int value);
 

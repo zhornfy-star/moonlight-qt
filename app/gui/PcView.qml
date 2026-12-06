@@ -449,6 +449,14 @@ CenteredGridView {
                     }
                 }
                 NavigableMenuItem {
+                    text: qsTr("Custom WoL Address")
+                    onTriggered: {
+                        customWolDialog.pcIndex = index
+                        customWolDialog.currentAddress = model.customWolAddress
+                        customWolDialog.open()
+                    }
+                }
+                NavigableMenuItem {
                     text: qsTr("Delete PC")
                     onTriggered: {
                         deletePcDialog.pcIndex = index
@@ -634,6 +642,50 @@ CenteredGridView {
                 model: physicalDisplayDialog.canOverride
                        ? [qsTr("Use host setting"), qsTr("Turn off physical displays"), qsTr("Show privacy image")]
                        : [qsTr("Use host setting")]
+            }
+        }
+    }
+
+    NavigableDialog {
+        id: customWolDialog
+
+        property string label: qsTr("Custom WoL address (e.g. 10.126.126.1:9009):")
+        property string currentAddress
+        property int pcIndex: -1
+
+        standardButtons: DialogButtonBox.Ok | DialogButtonBox.Cancel
+
+        onOpened: {
+            wolEditText.text = currentAddress
+            wolEditText.forceActiveFocus()
+        }
+
+        onClosed: {
+            wolEditText.clear()
+        }
+
+        onAccepted: {
+            computerModel.setCustomWolAddress(pcIndex, wolEditText.text)
+        }
+
+        ColumnLayout {
+            Text {
+                text: customWolDialog.label
+                color: Theme.text
+                font.family: Theme.fontSans
+                font.pointSize: Theme.fontRowTitle
+                font.weight: Font.DemiBold
+                Layout.fillWidth: true
+            }
+
+            HardTextField {
+                id: wolEditText
+                placeholderText: "10.126.126.1:9009"
+                Layout.fillWidth: true
+                focus: true
+
+                Keys.onReturnPressed: customWolDialog.accept()
+                Keys.onEnterPressed: customWolDialog.accept()
             }
         }
     }
