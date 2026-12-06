@@ -579,17 +579,6 @@ void ComputerManager::clientSideAttributeUpdated(NvComputer* computer)
     handleComputerStateChanged(computer);
 }
 
-void ComputerManager::setCustomWolAddress(NvComputer* computer, QString address)
-{
-    {
-        QWriteLocker lock(&computer->lock);
-
-        computer->customWolAddress = address.trimmed();
-    }
-
-    clientSideAttributeUpdated(computer);
-}
-
 void ComputerManager::handleAboutToQuit()
 {
     QReadLocker lock(&m_Lock);
